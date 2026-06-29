@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revisor de Codigo - IA</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --editor: #1e2430;
+      --editor-line: #2c3444;
+      --ink: #1b2030;
+      --muted: #6b7280;
+      --accent: #5b5bd6;
+      --accent-soft: #ecedff;
+      --border: #e3e5ea;
+      --ok: #1a7f55;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--editor);
+      color: #fff;
+      padding: 22px 0;
+      border-bottom: 3px solid var(--accent);
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header .tag {
+      font-family: "Consolas", "Courier New", monospace;
+      color: #9aa4ff;
+    }
+    header p { margin: 6px 0 0; color: #aab2c0; font-size: 14px; }
+
+    main { padding: 28px 0 60px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    label { font-weight: 600; font-size: 14px; display: block; margin-bottom: 8px; }
+
+    .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+    .row .field { flex: 1; min-width: 180px; }
+
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 240px;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--editor);
+      color: #e7ebf3;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: vertical;
+      tab-size: 2;
+    }
+    textarea:focus { outline: 2px solid var(--accent); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
+    .counter { font-size: 13px; color: var(--muted); }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #4a4ac4; }
+    button:disabled { background: #b9bbd6; cursor: not-allowed; }
+
+    .saida h2 { margin-top: 0; font-size: 18px; }
+    .placeholder { color: var(--muted); }
+    .erro {
+      background: #fdecec;
+      border: 1px solid #f5b5b5;
+      color: #97211f;
+      padding: 12px 14px;
+      border-radius: 8px;
+    }
+
+    /* Estilo do conteudo da revisao (markdown renderizado) */
+    .md h2 {
+      font-size: 16px;
+      margin: 22px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .md h2:first-child { margin-top: 0; }
+    .md ul { padding-left: 20px; }
+    .md li { margin: 4px 0; }
+    .md code {
+      background: var(--accent-soft);
+      color: #36369b;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: "Consolas", monospace;
+      font-size: 13px;
+    }
+    .md pre {
+      background: var(--editor);
+      color: #e7ebf3;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .md pre code { background: none; color: inherit; padding: 0; }
+
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding-bottom: 30px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Revisor de Codigo <span class="tag">&lt;/&gt;</span></h1>
+      <p>Cole um trecho de codigo e receba uma revisao didatica: erros, melhorias e versao corrigida.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="card">
+        <div class="row">
+          <div class="field">
+            <label for="linguagem">Linguagem</label>
+            <select id="linguagem">
+              <option value="">Detectar automaticamente</option>
+              <option value="JavaScript">JavaScript</option>
+              <option value="Python">Python</option>
+              <option value="Java">Java</option>
+              <option value="C">C</option>
+              <option value="C#">C#</option>
+              <option value="PHP">PHP</option>
+              <option value="SQL">SQL</option>
+              <option value="HTML/CSS">HTML/CSS</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="codigo">Seu codigo</label>
+          <textarea id="codigo" placeholder="// Cole aqui o codigo que voce quer revisar
+function soma(a, b) {
+  return a + b
+}"></textarea>
+        </div>
+
+        <div class="toolbar">
+          <span class="counter"><span id="contador">0</span> / 6000 caracteres</span>
+          <button id="botao" onclick="revisar()">Revisar codigo</button>
+        </div>
+      </div>
+
+      <div class="card saida">
+        <h2>Revisao</h2>
+        <div id="resultado" class="placeholder">A revisao da IA aparecera aqui.</div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    Atividade FIA - ADS | Modelo: openai/gpt-oss-120b:free via OpenRouter
+  </footer>
+
+  <script>
+    const codigoEl = document.getElementById("codigo");
+    const contador = document.getElementById("contador");
+    const botao = document.getElementById("botao");
+    const resultado = document.getElementById("resultado");
+
+    // Contador de caracteres (feedback de validacao no front-end)
+    codigoEl.addEventListener("input", () => {
+      contador.textContent = codigoEl.value.length;
+    });
+
+    async function revisar() {
+      const codigo = codigoEl.value;
+      const linguagem = document.getElementById("linguagem").value;
+
+      if (!codigo.trim()) {
+        mostrarErro("Cole um trecho de codigo antes de revisar.");
+        return;
+      }
+
+      botao.disabled = true;
+      resultado.className = "placeholder";
+      resultado.textContent = "Analisando o codigo...";
+
+      try {
+        const response = await fetch("/api/revisar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ codigo, linguagem })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          mostrarErro(data.erro || "Erro desconhecido.");
+          return;
+        }
+
+        resultado.className = "md";
+        resultado.innerHTML = renderMarkdown(data.revisao);
+      } catch (error) {
+        mostrarErro("Nao foi possivel conectar com a API local. O servidor esta rodando?");
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    function mostrarErro(msg) {
+      resultado.className = "";
+      resultado.innerHTML = '<div class="erro">' + escapeHtml(msg) + "</div>";
+    }
+
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // Renderizador de Markdown minimo (titulos, listas, codigo, negrito).
+    function renderMarkdown(md) {
+      const blocks = [];
+      // 1) Extrai blocos de codigo ```...``` para nao escapar/processar errado.
+      md = md.replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g, (_, code) => {
+        const i = blocks.length;
+        blocks.push("<pre><code>" + escapeHtml(code.replace(/\n$/, "")) + "</code></pre>");
+        return "\u0000BLOCK" + i + "\u0000";
+      });
+
+      md = escapeHtml(md);
+
+      const linhas = md.split("\n");
+      let html = "";
+      let emLista = false;
+
+      for (let linha of linhas) {
+        if (/^\s*[-*]\s+/.test(linha)) {
+          if (!emLista) { html += "<ul>"; emLista = true; }
+          html += "<li>" + inline(linha.replace(/^\s*[-*]\s+/, "")) + "</li>";
+          continue;
+        }
+        if (emLista) { html += "</ul>"; emLista = false; }
+
+        if (/^\u0000BLOCK\d+\u0000$/.test(linha.trim())) {
+          html += linha.trim();
+        } else if (/^\s*##\s+/.test(linha)) {
+          html += "<h2>" + inline(linha.replace(/^\s*##\s+/, "")) + "</h2>";
+        } else if (linha.trim() === "") {
+          html += "";
+        } else {
+          html += "<p>" + inline(linha) + "</p>";
+        }
+      }
+      if (emLista) html += "</ul>";
+
+      // 2) Devolve os blocos de codigo extraidos.
+      html = html.replace(/\u0000BLOCK(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
+      return html;
+    }
+
+    function inline(t) {
+      return t
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+  </script>
+</body>
+</html>

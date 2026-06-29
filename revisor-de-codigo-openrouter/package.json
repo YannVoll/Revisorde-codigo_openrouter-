@@ -1,0 +1,15 @@
+{
+  "name": "revisor-de-codigo-openrouter",
+  "version": "1.0.0",
+  "description": "Revisor de codigo didatico usando um LLM via OpenRouter (Atividade FIA - ADS)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "latest",
+    "dotenv": "latest",
+    "express": "latest"
+  }
+}
